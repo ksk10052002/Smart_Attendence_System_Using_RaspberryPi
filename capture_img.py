@@ -1,39 +1,53 @@
 import cv2
 import os
 
-name = input("Enter Student Name: ")
-sid = input("Enter Student ID: ")
+name = os.environ.get("student_name")
+sid = os.environ.get("student_id")
 
 folder = f"dataset/{name}_{sid}"
 
 os.makedirs(folder, exist_ok=True)
 
-cap = cv2.VideoCapture(0)
+face_detector = cv2.CascadeClassifier(
+    cv2.data.haarcascades + 'haarcascade_frontalface_default.xml'
+)
+
+cam = cv2.VideoCapture(0)
 
 count = 0
 
 while True:
 
-    ret, frame = cap.read()
+    ret, img = cam.read()
 
-    cv2.imshow("Capture Images", frame)
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 
-    key = cv2.waitKey(1)
+    faces = face_detector.detectMultiScale(gray, 1.3, 5)
 
-    # Press S to save image
-    if key == ord('s'):
+    for (x,y,w,h) in faces:
 
-        img_name = f"{folder}/{count}.jpg"
-
-        cv2.imwrite(img_name, frame)
-
-        print(f"Saved {img_name}")
+        cv2.rectangle(img, (x,y), (x+w,y+h), (255,0,0), 2)
 
         count += 1
 
-    # Press Q to quit
-    elif key == ord('q'):
+        face = gray[y:y+h, x:x+w]
+
+        cv2.imwrite(
+            f"{folder}/{count}.jpg",
+            face
+        )
+
+        cv2.imshow('image', img)
+
+    k = cv2.waitKey(100) & 0xff
+
+    if k == 27:
         break
 
-cap.release()
+    elif count >= 50:
+        break
+
+print("Images Captured")
+
+cam.release()
 cv2.destroyAllWindows()
